@@ -1,0 +1,10 @@
+When you build the StatsManager class in Phase 1, include these four rules so late-game roguelike scaling behaves like Megabonk without crashing or making players 100% invincible:
+• Dirty-Flag Caching: Store baseStats and activeModifiers[] separately. Only recalculate computedStats when a drop is picked up or a perk is drafted.
+• Standard Formula Order: Compute each stat as (base + flatAdd) * (1 + sumOfPercentAdd) * productOfMultipliers.
+• Diminishing Returns for Armor & Evasion: Never let Armor or Evasion reach 100% flat reduction. Use hyperbolic scaling:
+	• damageReduction = armor / (0.75 + armor) (e.g., 0.75 armor = 50% reduction; 3.0 armor = 80% reduction).
+	• dodgeChance = evasion / (1.0 + evasion).
+• Overflow Stats (Overcrit & Over-Lifesteal): If critChance > 1.0 (e.g., 1.35), guarantee a crit and convert the extra 0.35 into bonus crit damage (effectiveCritMult = critDamage * (1 + overflow)). Similarly, if lifesteal is 1.25, heal 1 HP guaranteed plus a 25% chance to heal a second HP.
+Would you like me to:
+• Merge this exact TypeScript schema directly into your Phase 1 starter prompt for Google AI Studio
+• Design the level-up draft & Luck rarity roll algorithm for the roguelike update

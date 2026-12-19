@@ -1,0 +1,208 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Barlow Condensed', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #0b0d12;
+    font-family: var(--font-sans);
+    overflow: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sv-marquee-flash {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes sv-reel-spin {
+  0% {
+    transform: translateY(-28%);
+    filter: blur(1.5px);
+  }
+  50% {
+    transform: translateY(22%);
+    filter: blur(2px);
+  }
+  100% {
+    transform: translateY(-28%);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes sv-jackpot-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(18px);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sv-sweep-bar {
+  0% {
+    transform: translateX(-100%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-marquee-even {
+  animation: sv-marquee-flash 0.34s steps(2, end) infinite;
+}
+
+.animate-marquee-odd {
+  animation: sv-marquee-flash 0.34s steps(2, end) 0.17s infinite;
+}
+
+.animate-reel-spin {
+  animation: sv-reel-spin 0.12s linear infinite;
+}
+
+.animate-jackpot-pop {
+  animation: sv-jackpot-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-sweep-bar {
+  animation: sv-sweep-bar 1.15s ease-in-out infinite;
+}
+
+.sv-menu-themed .bg-slate-900,
+.sv-menu-themed .bg-slate-900\/90,
+.sv-menu-themed .bg-slate-900\/80,
+.sv-menu-themed .bg-slate-900\/75,
+.sv-menu-themed .bg-slate-900\/65,
+.sv-menu-themed .bg-slate-900\/50,
+.sv-menu-themed .bg-slate-900\/40 {
+  background-color: var(--sv-card-bg);
+}
+
+.sv-menu-themed button.bg-slate-900,
+.sv-menu-themed select.bg-slate-900 {
+  background-color: var(--sv-control-bg);
+  color: var(--sv-control-text);
+}
+
+.sv-menu-themed .bg-slate-950,
+.sv-menu-themed .bg-slate-950\/75,
+.sv-menu-themed .bg-slate-950\/70,
+.sv-menu-themed .bg-slate-950\/60,
+.sv-menu-themed .bg-slate-950\/50 {
+  background-color: var(--sv-inset-bg);
+}
+
+.sv-menu-themed .bg-slate-800,
+.sv-menu-themed .bg-slate-800\/90 {
+  background-color: var(--sv-tab-active-bg);
+}
+
+.sv-menu-themed .border-slate-800,
+.sv-menu-themed .border-slate-800\/90,
+.sv-menu-themed .border-slate-800\/80,
+.sv-menu-themed .border-slate-700,
+.sv-menu-themed .border-slate-600 {
+  border-color: var(--sv-border);
+}
+
+.sv-menu-themed .text-white {
+  color: var(--sv-heading);
+}
+
+.sv-menu-themed .text-slate-100,
+.sv-menu-themed .text-slate-200,
+.sv-menu-themed .text-slate-300 {
+  color: var(--sv-body);
+}
+
+.sv-menu-themed .text-slate-400,
+.sv-menu-themed .text-slate-500 {
+  color: var(--sv-muted);
+}
+
+.sv-menu-themed .text-sky-400,
+.sv-menu-themed .text-sky-300 {
+  color: var(--sv-accent);
+}
+
+.sv-menu-themed .text-amber-300,
+.sv-menu-themed .text-amber-400,
+.sv-menu-themed .text-rose-400,
+.sv-menu-themed .text-rose-300 {
+  color: var(--sv-secondary);
+}
+
+.sv-menu-themed .border-sky-400,
+.sv-menu-themed .border-sky-500\/70 {
+  border-color: var(--sv-accent);
+}
+
+.sv-menu-themed .border-amber-400,
+.sv-menu-themed .border-amber-400\/70,
+.sv-menu-themed .border-rose-400\/70,
+.sv-menu-themed .border-rose-500\/60 {
+  border-color: var(--sv-secondary);
+}
+
+.sv-menu-themed .sv-tab-active {
+  background-color: var(--sv-tab-active-bg);
+  color: var(--sv-tab-active-text);
+  border-color: var(--sv-accent);
+}
+
+.sv-menu-themed .sv-cta-primary {
+  background-color: var(--sv-accent);
+  color: var(--sv-cta-text);
+}
+
+.sv-menu-themed .sv-cta-primary:hover {
+  filter: brightness(1.08);
+}
+
+.sv-menu-themed .sv-cta-secondary {
+  background-color: var(--sv-secondary);
+  color: var(--sv-cta-text);
+}
+
+.sv-menu-themed .sv-cta-secondary:hover {
+  filter: brightness(1.08);
+}
+
+[data-gamepad-focus="true"] {
+  outline: 3px solid #38bdf8 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.28), 0 0 18px rgba(56, 189, 248, 0.45) !important;
+  position: relative;
+  z-index: 2;
+}

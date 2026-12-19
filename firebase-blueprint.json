@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public career statistics and callsign for an authenticated STRIKEVECTOR player (zero PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Player callsign displayed on global leaderboards.",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9 _-]+$"
+        },
+        "lifetimeKills": {
+          "type": "integer",
+          "description": "Cumulative enemies defeated across verified runs."
+        },
+        "bestCombo": {
+          "type": "integer",
+          "description": "Highest verified hit combo achieved."
+        },
+        "survivalBestTime": {
+          "type": "integer",
+          "description": "Longest survival run duration in seconds."
+        },
+        "survivalBestKills": {
+          "type": "integer",
+          "description": "Most kills in a single survival run."
+        },
+        "survivalBestWave": {
+          "type": "integer",
+          "description": "Highest survival wave reached."
+        },
+        "storyBestStage": {
+          "type": "integer",
+          "description": "Highest story stage reached."
+        },
+        "roguelikeBestStage": {
+          "type": "integer",
+          "description": "Highest roguelike stage reached."
+        },
+        "roguelikeBestLevel": {
+          "type": "integer",
+          "description": "Highest roguelike character level reached."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "lifetimeKills",
+        "bestCombo",
+        "survivalBestTime",
+        "survivalBestKills",
+        "survivalBestWave",
+        "storyBestStage",
+        "roguelikeBestStage",
+        "roguelikeBestLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardRun": {
+      "title": "LeaderboardRun",
+      "description": "Verified combat run entry submitted by an authenticated player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the run owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "description": "Player callsign at time of run or latest sync.",
+          "minLength": 2,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9 _-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Verified game mode.",
+          "enum": [
+            "survival",
+            "story",
+            "roguelike",
+            "coop_survival",
+            "coop_story",
+            "coop_roguelike"
+          ]
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run score."
+        },
+        "kills": {
+          "type": "integer",
+          "description": "Enemies defeated during the run."
+        },
+        "maxCombo": {
+          "type": "integer",
+          "description": "Peak combo reached during the run."
+        },
+        "elapsedSeconds": {
+          "type": "integer",
+          "description": "Run duration in seconds."
+        },
+        "waveOrStage": {
+          "type": "integer",
+          "description": "Wave or stage reached."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Character level reached."
+        },
+        "finalDamage": {
+          "type": "integer",
+          "description": "Final attack damage stat."
+        },
+        "finalMaxHp": {
+          "type": "integer",
+          "description": "Final max HP stat."
+        },
+        "finalArmorPct": {
+          "type": "integer",
+          "description": "Final armor percentage."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether run passed validation checks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when run was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when run metadata was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "nickname",
+        "mode",
+        "score",
+        "kills",
+        "maxCombo",
+        "elapsedSeconds",
+        "waveOrStage",
+        "level",
+        "finalDamage",
+        "finalMaxHp",
+        "finalArmorPct",
+        "verified",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Public player career records and callsigns keyed by Firebase Auth UID."
+    },
+    "/survivalRuns/{runId}": {
+      "schema": { "$ref": "#/entities/LeaderboardRun" },
+      "description": "Verified Survival and Co-Op Survival runs indexed for Survival Time and Survival Kills leaderboards."
+    },
+    "/storyRuns/{runId}": {
+      "schema": { "$ref": "#/entities/LeaderboardRun" },
+      "description": "Verified Story and Co-Op Story runs indexed for Story Stage leaderboards."
+    },
+    "/roguelikeRuns/{runId}": {
+      "schema": { "$ref": "#/entities/LeaderboardRun" },
+      "description": "Verified Roguelike and Co-Op Roguelike runs indexed for Roguelike Stage leaderboards."
+    }
+  }
+}

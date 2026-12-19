@@ -1,0 +1,79 @@
+export const PERK_DATABASE: PerkDefinition[] = [
+  // --- PHASE 1 ENEMY DROPS (Reuses the exact same StatModifier engine) ---
+  {
+    id: 'drop_power_shard',
+    name: 'Power Shard',
+    category: 'drop',
+    maxLevel: 999,
+    baseWeight: 0, // Dropped by enemies, not drafted
+    tags: ['offense'],
+    description: 'Permanently increases base damage by +{val}.',
+    modifiers: [{ stat: 'damage', op: 'flatAdd', value: 2 }],
+  },
+  {
+    id: 'drop_shield_plating',
+    name: 'Shield Plating',
+    category: 'drop',
+    maxLevel: 999,
+    baseWeight: 0,
+    tags: ['defense'],
+    description: 'Increases Armor rating by +{val}.',
+    modifiers: [{ stat: 'armor', op: 'flatAdd', value: 0.08 }],
+  },
+
+  // --- ROGUELIKE TOMES & RELICS (Future Update) ---
+  {
+    id: 'tome_quantity',
+    name: 'Tome of Echoes',
+    category: 'tome',
+    maxLevel: 20,
+    baseWeight: 45,
+    tags: ['projectile', 'combo'],
+    description: 'Adds +{val} extra energy slash/projectile to attacks.',
+    modifiers: [{ stat: 'projectileCount', op: 'flatAdd', value: 1, scalesWithRarity: false }],
+  },
+  {
+    id: 'tome_size',
+    name: 'Titan Ink Tome',
+    category: 'tome',
+    maxLevel: 99,
+    baseWeight: 80,
+    tags: ['aoe', 'melee'],
+    description: 'Increases attack hitbox and shockwave size by +{val}%.',
+    modifiers: [{ stat: 'size', op: 'percentAdd', value: 0.12, scalesWithRarity: true }],
+  },
+  {
+    id: 'relic_overcrit_fork',
+    name: 'Kinetic Tuning Fork',
+    category: 'relic',
+    maxLevel: 5,
+    baseWeight: 30,
+    tags: ['crit', 'lightning'],
+    description: '+15% Crit Chance. Critical hits have a 25% chance to chain lightning.',
+    modifiers: [{ stat: 'critChance', op: 'flatAdd', value: 0.15, scalesWithRarity: true }],
+    triggers: [
+      {
+        event: 'onCrit',
+        chance: 0.25,
+        luckyProc: true,
+        cooldownMs: 150,
+        actionId: 'chain_lightning',
+        params: { bounces: 3, damageRatio: 0.6 },
+      },
+    ],
+  },
+  {
+    id: 'cursed_glass_ink',
+    name: 'Cursed Blood Ink',
+    category: 'cursed',
+    maxLevel: 10,
+    baseWeight: 25,
+    tags: ['cursed', 'offense', 'risk'],
+    description: 'x1.35 Total Damage and +15% Lifesteal, but increases enemy Curse by +20%.',
+    modifiers: [
+      { stat: 'damage', op: 'multiply', value: 1.35 },
+      { stat: 'lifesteal', op: 'flatAdd', value: 0.15 },
+      { stat: 'curse', op: 'flatAdd', value: 0.20 },
+    ],
+  },
+];

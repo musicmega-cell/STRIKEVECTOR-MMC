@@ -1,0 +1,167 @@
+================================================================================
+STRIKEVECTOR - WINDOWS POSTGRESQL SERVER SETUP GUIDE
+================================================================================
+
+Online multiplayer and single/local play work WITHOUT PostgreSQL.
+Follow these steps only if you want persistent Global Leaderboards and Player
+Profiles on your self-hosted Windows server.
+
+
+--------------------------------------------------------------------------------
+STEP 1: INSTALL POSTGRESQL ON WINDOWS
+--------------------------------------------------------------------------------
+Option A - Install via PowerShell (winget):
+  winget install -e --id PostgreSQL.PostgreSQL.16
+
+Option B - Download the official Windows installer:
+  https://www.postgresql.org/download/windows/
+
+During installation:
+  - Keep default port: 5432
+  - Remember the "postgres" superuser password you choose.
+
+If "psql" is not recognized in PowerShell after install, either open
+"SQL Shell (psql)" from the Start Menu, or add the Postgres bin folder to PATH:
+  $env:Path += ";C:\Program Files\PostgreSQL\16\bin"
+
+
+--------------------------------------------------------------------------------
+STEP 2: CREATE THE DATABASE AND APP USER
+--------------------------------------------------------------------------------
+Open PowerShell or Command Prompt and connect as the postgres superuser:
+  psql -U postgres -h 127.0.0.1 -p 5432
+
+Inside psql, run the following commands (replace YOUR_STRONG_PASSWORD):
+
+  CREATE USER strikevector_app WITH PASSWORD 'YOUR_STRONG_PASSWORD';
+  CREATE DATABASE strikevector OWNER strikevector_app;
+  \c strikevector
+  GRANT ALL PRIVILEGES ON DATABASE strikevector TO strikevector_app;
+  GRANT ALL ON SCHEMA public TO strikevector_app;
+
+
+--------------------------------------------------------------------------------
+STEP 3: CREATE THE LEADERBOARD TABLES
+--------------------------------------------------------------------------------
+While still connected to the "strikevector" database in psql (or in pgAdmin
+Query Tool on the "strikevector" database), run this SQL:
+
+  CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    uid TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL,
+    nickname TEXT NOT NULL,
+    lifetime_kills INTEGER NOT NULL DEFAULT 0,
+    best_combo INTEGER NOT NULL DEFAULT 0,
+    survival_best_time INTEGER NOT NULL DEFAULT 0,
+    survival_best_kills INTEGER NOT NULL DEFAULT 0,
+    survival_best_wave INTEGER NOT NULL DEFAULT 0,
+    story_best_stage INTEGER NOT NULL DEFAULT 0,
+    roguelike_best_stage INTEGER NOT NULL DEFAULT 0,
+    roguelike_best_level INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+
+  CREATE TABLE IF NOT EXISTS leaderboard_runs (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    nickname TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    kills INTEGER NOT NULL,
+    max_combo INTEGER NOT NULL,
+    elapsed_seconds INTEGER NOT NULL,
+    wave_or_stage INTEGER NOT NULL,
+    level INTEGER NOT NULL DEFAULT 1,
+    final_damage INTEGER NOT NULL,
+    final_max_hp INTEGER NOT NULL,
+    final_armor_pct INTEGER NOT NULL,
+    verified BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+
+  ALTER TABLE users OWNER TO strikevector_app;
+  ALTER TABLE leaderboard_runs OWNER TO strikevector_app;
+  GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO strikevector_app;
+  GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO strikevector_app;
+
+Verify both tables exist:
+  \dt
+  \q
+
+
+--------------------------------------------------------------------------------
+STEP 4: (ONLY IF POSTGRESQL IS ON A SEPARATE MACHINE)
+--------------------------------------------------------------------------------
+Skip this step if PostgreSQL and STRIKEVECTOR run on the same Windows PC.
+
+If PostgreSQL runs on a different computer on your LAN:
+1. Edit postgresql.conf (e.g. C:\Program Files\PostgreSQL\16\data\postgresql.conf):
+     listen_addresses = '*'
+
+2. Edit pg_hba.conf in the same data folder and add a rule allowing your
+   game server's LAN IP (replace 192.168.1.50/32 with your game server IP):
+     host    strikevector    strikevector_app    192.168.1.50/32    scram-sha-256
+
+3. Restart the PostgreSQL Windows service in an Administrator PowerShell:
+     Restart-Service postgresql*
+
+4. Open TCP port 5432 on the database server's Windows Firewall (restrict to
+   your game server IP when possible):
+     New-NetFirewallRule -DisplayName "PostgreSQL 5432" -Direction Inbound -Protocol TCP -LocalPort 5432 -RemoteAddress 192.168.1.50 -Action Allow
+
+
+--------------------------------------------------------------------------------
+STEP 5: CONFIGURE .env IN YOUR STRIKEVECTOR SERVER FOLDER
+--------------------------------------------------------------------------------
+Open the ".env" file inside your extracted strikevector-win folder (if you
+haven't created it yet, run install-windows.ps1 first or copy .env.example to
+.env) and set these lines:
+
+  NODE_ENV=production
+  PORT=3000
+
+  SQL_HOST=127.0.0.1
+  SQL_PORT=5432
+  SQL_USER=strikevector_app
+  SQL_PASSWORD=YOUR_STRONG_PASSWORD
+  SQL_DB_NAME=strikevector
+
+Notes:
+  - Use SQL_HOST=127.0.0.1 if PostgreSQL is on the same computer.
+  - Use the database machine's LAN IP or hostname (e.g. SQL_HOST=192.168.1.25)
+    if PostgreSQL is on another computer.
+
+
+--------------------------------------------------------------------------------
+STEP 6: RESTART AND VERIFY CONNECTION
+--------------------------------------------------------------------------------
+1. Stop any running STRIKEVECTOR server (Ctrl+C, or if installed as a boot
+   task: Restart-ScheduledTask -TaskName STRIKEVECTOR-WebServer).
+
+2. Start the server:
+     start-server.bat
+
+3. Check the health endpoint in your browser or PowerShell:
+     Invoke-RestMethod http://localhost:3000/api/health
+
+   Expected output:
+     ok                 : True
+     databaseConfigured : True
+     activeRooms        : 0
+
+4. Check the leaderboard endpoint:
+     Invoke-RestMethod "http://localhost:3000/api/leaderboards?category=survival_time"
+
+
+--------------------------------------------------------------------------------
+STEP 7: FIREBASE AUTH NOTE FOR PUBLIC DOMAINS
+--------------------------------------------------------------------------------
+Viewing leaderboards works immediately with just PostgreSQL.
+Submitting verified runs requires Google Sign-In via Firebase Auth:
+  - http://localhost:3000 works once "localhost" is authorized in Firebase.
+  - If you host publicly on a custom domain (e.g. https://play.yourdomain.com),
+    add that domain in:
+      Firebase Console -> Authentication -> Settings -> Authorized domains
+================================================================================

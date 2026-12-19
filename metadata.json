@@ -1,0 +1,9 @@
+{
+  "name": "Remix Remix Remix STRIKEVECTOR — GPU Stick Fighter",
+  "description": "High-FPS WebGL2 vector stick-figure fighting game with procedural IK combat, hitstop juice, stat drops, Survival waves, and endless Story stages.",
+  "author": "Gemini",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

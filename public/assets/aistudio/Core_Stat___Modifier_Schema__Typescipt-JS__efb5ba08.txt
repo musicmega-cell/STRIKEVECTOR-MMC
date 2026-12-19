@@ -1,0 +1,53 @@
+// All scalable player & combat stats (inspired by Megabonk & Vampire Survivors)
+export type StatId =
+  // Core Survival & Defense (Phase 1 Drops + Tomes)
+  | 'maxHp'
+  | 'hpRegen'          // HP recovered per second
+  | 'shield'           // Regenerating buffer pool before HP takes damage
+  | 'armor'            // Diminishing-returns damage reduction
+  | 'evasion'          // Diminishing-returns dodge chance
+  | 'thorns'           // Flat + scaled damage reflected on hit
+  | 'lifesteal'        // % chance to heal 1 HP on hit (>100% can heal 2+ HP)
+  // Offense & Combo Scaling
+  | 'damage'           // Global damage multiplier
+  | 'attackSpeed'      // Reduces attack cooldowns & speeds up animations
+  | 'critChance'       // >100% overflows into "Overcrit" bonus multiplier
+  | 'critDamage'       // Critical hit multiplier (base 1.5x or 2.0x)
+  | 'eliteDamage'      // Separate end-of-formula multiplier vs. bosses/elites
+  // Stick-Fighter Physics & Hitboxes
+  | 'size'             // Expands limb/weapon hitboxes, shockwaves & AoE arcs
+  | 'projectileCount'  // Extra energy waves, slashes, or thrown weapons
+  | 'projectileBounces'// Number of times energy slashes/projectiles ricochet
+  | 'projectileSpeed'  // Velocity of ranged strikes/slashes
+  | 'duration'         // How long lingering trails, hazards, or stuns last
+  | 'knockback'        // Impulse force applied to enemies on hit
+  // Mobility & Economy
+  | 'moveSpeed'        // Run/dash velocity
+  | 'extraJumps'       // Mid-air jump count
+  | 'pickupRange'      // Magnet radius for stat drops & XP orbs
+  | 'xpGain'           // Level-up speed multiplier
+  | 'luck'             // Shifts draft weights toward Rare/Epic/Legendary offers
+  | 'curse';           // Risk/reward: boosts enemy speed, HP, & spawn density
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'cursed';
+
+export const RARITY_MULTIPLIERS: Record<Rarity, number> = {
+  common: 1.0,
+  uncommon: 1.2,
+  rare: 1.4,
+  epic: 1.6,
+  legendary: 2.0,
+  cursed: 2.5,
+};
+
+export type ModifierOp =
+  | 'flatAdd'      // Added directly to base (e.g., +20 Max HP, +1 Projectile)
+  | 'percentAdd'   // Summed into a shared % bucket (e.g., +15% Damage + 10% Damage = +25%)
+  | 'multiply';    // True multiplicative scaling (e.g., x1.25 total damage)
+
+export interface StatModifier {
+  stat: StatId;
+  op: ModifierOp;
+  value: number;
+  scalesWithRarity?: boolean; // If true, value multiplies by RARITY_MULTIPLIERS[rarity]
+}

@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads/writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidNickname(nickname) {
+      return nickname is string &&
+        nickname.size() >= 2 &&
+        nickname.size() <= 20 &&
+        nickname.matches('^[a-zA-Z0-9 _-]+$');
+    }
+
+    function isBoundedInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedListQuery() {
+      return request.query.limit != null && request.query.limit >= 1 && request.query.limit <= 50;
+    }
+
+    function isValidPlayerProfile(data, playerId) {
+      return data.keys().hasAll([
+          'uid',
+          'nickname',
+          'lifetimeKills',
+          'bestCombo',
+          'survivalBestTime',
+          'survivalBestKills',
+          'survivalBestWave',
+          'storyBestStage',
+          'roguelikeBestStage',
+          'roguelikeBestLevel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'nickname',
+          'lifetimeKills',
+          'bestCombo',
+          'survivalBestTime',
+          'survivalBestKills',
+          'survivalBestWave',
+          'storyBestStage',
+          'roguelikeBestStage',
+          'roguelikeBestLevel',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == playerId &&
+        data.uid == request.auth.uid &&
+        isValidNickname(data.nickname) &&
+        isBoundedInt(data.lifetimeKills, 0, 100000000) &&
+        isBoundedInt(data.bestCombo, 0, 50000) &&
+        isBoundedInt(data.survivalBestTime, 0, 86400) &&
+        isBoundedInt(data.survivalBestKills, 0, 100000) &&
+        isBoundedInt(data.survivalBestWave, 0, 5000) &&
+        isBoundedInt(data.storyBestStage, 0, 5000) &&
+        isBoundedInt(data.roguelikeBestStage, 0, 5000) &&
+        isBoundedInt(data.roguelikeBestLevel, 0, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerUpdate(data, oldData) {
+      return data.uid == oldData.uid &&
+        data.createdAt == oldData.createdAt &&
+        data.updatedAt == request.time &&
+        data.lifetimeKills >= oldData.lifetimeKills &&
+        data.bestCombo >= oldData.bestCombo &&
+        data.survivalBestTime >= oldData.survivalBestTime &&
+        data.survivalBestKills >= oldData.survivalBestKills &&
+        data.survivalBestWave >= oldData.survivalBestWave &&
+        data.storyBestStage >= oldData.storyBestStage &&
+        data.roguelikeBestStage >= oldData.roguelikeBestStage &&
+        data.roguelikeBestLevel >= oldData.roguelikeBestLevel &&
+        (
+          data.diff(oldData).affectedKeys().hasOnly(['nickname', 'updatedAt']) ||
+          data.diff(oldData).affectedKeys().hasOnly([
+            'lifetimeKills',
+            'bestCombo',
+            'survivalBestTime',
+            'survivalBestKills',
+            'survivalBestWave',
+            'storyBestStage',
+            'roguelikeBestStage',
+            'roguelikeBestLevel',
+            'updatedAt'
+          ])
+        );
+    }
+
+    function isValidLeaderboardRun(data, allowedModes) {
+      return data.keys().hasAll([
+          'uid',
+          'nickname',
+          'mode',
+          'score',
+          'kills',
+          'maxCombo',
+          'elapsedSeconds',
+          'waveOrStage',
+          'level',
+          'finalDamage',
+          'finalMaxHp',
+          'finalArmorPct',
+          'verified',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'nickname',
+          'mode',
+          'score',
+          'kills',
+          'maxCombo',
+          'elapsedSeconds',
+          'waveOrStage',
+          'level',
+          'finalDamage',
+          'finalMaxHp',
+          'finalArmorPct',
+          'verified',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isValidNickname(data.nickname) &&
+        data.mode is string &&
+        data.mode in allowedModes &&
+        isBoundedInt(data.score, 0, 50000000) &&
+        isBoundedInt(data.kills, 0, 50000) &&
+        isBoundedInt(data.maxCombo, 0, 10000) &&
+        isBoundedInt(data.elapsedSeconds, 1, 86400) &&
+        isBoundedInt(data.waveOrStage, 1, 2000) &&
+        isBoundedInt(data.level, 1, 500) &&
+        isBoundedInt(data.finalDamage, 1, 50000) &&
+        isBoundedInt(data.finalMaxHp, 50, 200000) &&
+        isBoundedInt(data.finalArmorPct, 0, 95) &&
+        data.verified is bool &&
+        data.verified == true &&
+        data.kills <= data.elapsedSeconds * 8 + 12 &&
+        data.score <= data.kills * 18000 + data.waveOrStage * 6000 + 2500 &&
+        data.maxCombo <= data.kills * 45 + 60 &&
+        data.waveOrStage <= (data.elapsedSeconds / 3) + 4 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRunNicknameUpdate(data, oldData) {
+      return data.diff(oldData).affectedKeys().hasOnly(['nickname', 'updatedAt']) &&
+        data.uid == oldData.uid &&
+        data.mode == oldData.mode &&
+        data.score == oldData.score &&
+        data.kills == oldData.kills &&
+        data.maxCombo == oldData.maxCombo &&
+        data.elapsedSeconds == oldData.elapsedSeconds &&
+        data.waveOrStage == oldData.waveOrStage &&
+        data.level == oldData.level &&
+        data.finalDamage == oldData.finalDamage &&
+        data.finalMaxHp == oldData.finalMaxHp &&
+        data.finalArmorPct == oldData.finalArmorPct &&
+        data.verified == oldData.verified &&
+        data.createdAt == oldData.createdAt &&
+        data.updatedAt == request.time;
+    }
+
+    match /players/{playerId} {
+      allow get: if isValidId(playerId);
+      allow list: if isBoundedListQuery();
+      allow create: if isOwner(playerId) &&
+        isValidPlayerProfile(incoming(), playerId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(playerId) &&
+        isValidId(playerId) &&
+        isValidPlayerProfile(incoming(), playerId) &&
+        isValidPlayerUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+
+    match /survivalRuns/{runId} {
+      allow get: if isValidId(runId);
+      allow list: if isBoundedListQuery();
+      allow create: if isVerifiedUser() &&
+        isValidId(runId) &&
+        isValidLeaderboardRun(incoming(), ['survival', 'coop_survival']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/players/$(incoming().uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(runId) &&
+        existing().uid == request.auth.uid &&
+        isValidLeaderboardRun(incoming(), ['survival', 'coop_survival']) &&
+        isValidRunNicknameUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+
+    match /storyRuns/{runId} {
+      allow get: if isValidId(runId);
+      allow list: if isBoundedListQuery();
+      allow create: if isVerifiedUser() &&
+        isValidId(runId) &&
+        isValidLeaderboardRun(incoming(), ['story', 'coop_story']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/players/$(incoming().uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(runId) &&
+        existing().uid == request.auth.uid &&
+        isValidLeaderboardRun(incoming(), ['story', 'coop_story']) &&
+        isValidRunNicknameUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+
+    match /roguelikeRuns/{runId} {
+      allow get: if isValidId(runId);
+      allow list: if isBoundedListQuery();
+      allow create: if isVerifiedUser() &&
+        isValidId(runId) &&
+        isValidLeaderboardRun(incoming(), ['roguelike', 'coop_roguelike']) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/players/$(incoming().uid));
+      allow update: if isVerifiedUser() &&
+        isValidId(runId) &&
+        existing().uid == request.auth.uid &&
+        isValidLeaderboardRun(incoming(), ['roguelike', 'coop_roguelike']) &&
+        isValidRunNicknameUpdate(incoming(), existing());
+      allow delete: if false;
+    }
+  }
+}

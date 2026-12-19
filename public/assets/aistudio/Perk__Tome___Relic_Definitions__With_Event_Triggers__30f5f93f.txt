@@ -1,0 +1,40 @@
+export type PerkCategory =
+  | 'drop'      // Instant enemy drops (Phase 1: +HP, +DMG, +Armor, Heal)
+  | 'tome'      // Stackable global stat upgrades (up to Lv. 99)
+  | 'technique' // Modifies specific moves (e.g., Uppercut launches lightning)
+  | 'relic'     // Unique passive rules or triggered combat effects
+  | 'cursed';   // High-power trade-offs that also raise 'curse'
+
+export type TriggerEvent =
+  | 'onHit'
+  | 'onCrit'
+  | 'onKill'
+  | 'onDash'
+  | 'onParry'
+  | 'onTakeDamage'
+  | 'onStageClear';
+
+export interface TriggerEffect {
+  event: TriggerEvent;
+  chance: number;        // 0.0 to 1.0 (scales with 'luck' if luckyProc = true)
+  luckyProc?: boolean;
+  cooldownMs?: number;   // Prevents infinite self-looping crashes
+  actionId: string;      // e.g., 'spawn_shockwave', 'chain_lightning', 'burst_poison'
+  params: Record<string, number>;
+}
+
+export interface PerkDefinition {
+  id: string;
+  name: string;
+  category: PerkCategory;
+  maxLevel: number;      // e.g., 1 for unique Relics, 99 for Tomes
+  baseWeight: number;    // Draft pool probability weight
+  tags: string[];        // Used for synergy unlocks (e.g., ['crit', 'melee', 'lightning'])
+  description: string;   // Supports template tokens like "+{val}% Crit Chance"
+  modifiers: StatModifier[];
+  triggers?: TriggerEffect[];
+  unlockCondition?: {
+    stat?: string;       // e.g., 'lifetimeKills', 'parriesInSingleRun'
+    threshold: number;
+  };
+}
